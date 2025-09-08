@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Musicala · Calentamiento y Estiramiento</title>
+  <meta name="description" content="Rutinas interactivas de calentamiento, estiramiento y respiración para músicos." />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" type="image/png" href="logo.jpg" />
+</head>
+<body>
+  <!-- Audio de introducción -->
+  <audio id="intro-audio" src="introduccion.mp3" preload="auto"></audio>
+  <script>
+    // Intento de autoplay del audio al cargar
+    (function () {
+      const audio = document.getElementById('intro-audio');
+      function tryPlay() {
+        if (!audio) return;
+        audio.currentTime = 0;
+        const p = audio.play();
+        if (p && typeof p.then === 'function') {
+          p.catch(() => {
+            const playOnFirstInteraction = () => { audio.play().catch(()=>{}); };
+            document.addEventListener('pointerdown', playOnFirstInteraction, { once: true });
+            document.addEventListener('keydown', playOnFirstInteraction, { once: true });
+          });
+        }
+      }
+      document.addEventListener('DOMContentLoaded', tryPlay);
+    })();
+  </script>
+
+  <!-- Top bar -->
+  <header class="top">
+    <div class="topbar wrap">
+      <div class="brand">
+        <img src="logo.jpg" alt="Logo Musicala" />
+        <div>
+          <h1>Calentamiento y Estiramiento General</h1>
+          <div class="badge"><span style="background: var(--musicala-green)"></span> Apto para todos los instrumentos</div>
+        </div>
+      </div>
+      <div class="badge"><span style="background: var(--musicala-yellow)"></span> Duración: 5–15 min</div>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="card">
+        <h2 id="hero-title">Tu cuerpo también es un instrumento 🎶</h2>
+        <p>Antes de tocar, despierta articulaciones, activa la respiración y prepara los músculos clave. Aquí tienes rutinas guiadas, temporizador con anillo de progreso y ejercicios claros.</p>
+
+        <div class="actions" role="group" aria-label="Elegir duración de rutina">
+          <button class="btn yellow js-pick-routine" data-routine="5"  aria-pressed="false">⚡ 5 min</button>
+          <button class="btn blue js-pick-routine"   data-routine="10" aria-pressed="false">🎯 10 min</button>
+          <button class="btn pink js-pick-routine"   data-routine="15" aria-pressed="false">💪 15 min</button>
+        </div>
+
+        <div class="shortcuts" aria-hidden="true" style="margin-top:10px; font-size:13px; color:var(--ink-500);">
+          ⌨️ Atajos: <b>Espacio</b> inicia/pausa · <b>←/→</b> anterior/siguiente · <b>1/2/3</b> 5/10/15 min
+        </div>
+      </div>
+
+      <div class="hero-illustr" aria-hidden="true"
+        style="background-image:
+          linear-gradient(120deg, rgba(246,222,104,.35), rgba(126,200,227,.35)),
+          url('imagengeneral.jpg');">
+      </div>
+    </section>
+
+    <!-- Video guía -->
+    <section class="grid" aria-labelledby="video-title">
+      <div class="col-12 card">
+        <h3 id="video-title">Video guía</h3>
+        <p style="margin-top:0">Sigue esta secuencia base y complementa con las mini-rutinas de abajo.</p>
+        <div class="video">
+          <iframe src="https://www.youtube.com/embed/9ANsrGrnXEw?start=2"
+                  title="Calentamiento Musicala" allowfullscreen></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- Rutina activa / Modo Clase -->
+    <section id="routine" class="grid" aria-live="polite" aria-labelledby="routine-title">
+      <div class="col-12 card">
+        <div class="routine-head">
+          <h3 id="routine-title" style="margin:0">Rutina</h3>
+
+          <!-- Controles pegajosos -->
+          <div class="controls">
+            <!-- Temporizador: anillo + tiempo -->
+            <div class="timer" role="group" aria-label="Temporizador por ejercicio">
+              <div class="ring" aria-hidden="true">
+                <svg viewBox="0 0 120 120" width="64" height="64" aria-hidden="true">
+                  <circle cx="60" cy="60" r="54" class="ring-bg"></circle>
+                  <circle cx="60" cy="60" r="54" class="ring-fg" id="ring-fg"></circle>
+                </svg>
+              </div>
+              <div class="time" id="time" aria-live="polite">00:30</div>
+              <label class="chip" for="seconds" style="display:flex;align-items:center;gap:6px;">
+                Segundos
+                <input id="seconds" type="number" min="5" value="30" inputmode="numeric"
+                       aria-label="Segundos por ejercicio" />
+              </label>
+              <button class="btn blue" id="start" aria-pressed="false">▶️ Iniciar</button>
+              <button class="btn pink" id="reset">⏹️ Reiniciar</button>
+
+              <div class="sound">
+                <label class="chip" style="cursor:pointer;">
+                  <input id="sound-toggle" type="checkbox" checked />
+                  🔔 Sonido
+                </label>
+              </div>
+            </div>
+
+            <!-- Navegación de pasos -->
+            <div class="stepper" role="group" aria-label="Progreso de la rutina">
+              <div class="progressbar" aria-hidden="true">
+                <div class="progress" id="progress"></div>
+              </div>
+              <div class="step-labels">
+                <span id="step-count">0 / 0</span>
+                <div class="step-actions">
+                  <button class="btn" id="prev" title="Ejercicio anterior">⬅️</button>
+                  <button class="btn" id="next" title="Siguiente ejercicio">➡️</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vista del ejercicio activo (Modo Clase) -->
+        <div class="classmode" id="classmode" hidden>
+          <figure class="class-figure">
+            <img id="class-img" src="" alt="" loading="lazy" />
+            <figcaption id="class-caption"></figcaption>
+          </figure>
+          <div class="class-notes" id="class-notes"></div>
+        </div>
+
+        <!-- Lista de ejercicios -->
+        <div id="list" class="routine-list" style="margin-top:14px"></div>
+      </div>
+    </section>
+
+    <!-- Respiración guiada -->
+    <section class="grid" aria-labelledby="breath-title">
+      <div class="col-6 card breath">
+        <div style="display:flex; align-items:center; justify-content:space-between; width:100%;">
+          <h3 id="breath-title" style="margin:0">Respiración guiada</h3>
+          <div>
+            <label class="chip" for="pattern">Patrón</label>
+            <select id="pattern" class="chip" aria-label="Patrón de respiración">
+              <option value="4-6" selected>4–6 (calma)</option>
+              <option value="4-7-8">4–7–8 (relaja)</option>
+              <option value="4-4-4-4">Box 4–4–4–4</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Orb animado -->
+        <div class="orb-wrap" aria-hidden="true">
+          <div class="orb" id="orb"></div>
+        </div>
+        <div class="phrase" id="phrase" aria-live="polite">Inhala…</div>
+
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn yellow" id="breath-toggle" aria-pressed="false">Empezar</button>
+          <div class="chip" id="pattern-hint">Pauta: 4s inhalar · 6s exhalar</div>
+        </div>
+      </div>
+
+      <!-- Tips -->
+      <div class="col-6 card">
+        <h3 style="margin:0 0 8px 0;">Tips rápidos</h3>
+        <ul class="tips">
+          <li><span class="icon">🌀</span> Movimiento suave, sin rebotes fuertes.</li>
+          <li><span class="icon">🫁</span> Respira por la nariz, exhala por la boca.</li>
+          <li><span class="icon">🖐️</span> Muñecas, cuello y hombros: prioridad para todos.</li>
+          <li><span class="icon">⏸️</span> Ante dolor: detén, evalúa y reduce rango.</li>
+          <li><span class="icon">💧</span> Hidrátate y descansa entre ensayos.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Galería -->
+    <section class="grid" aria-labelledby="gallery-title">
+      <div class="col-12 card">
+        <h3 id="gallery-title">Guía visual de ejercicios</h3>
+        <div class="gallery" id="gallery" role="list"></div>
+      </div>
+    </section>
+
+    <!-- Reto -->
+    <section class="grid" aria-labelledby="reto-title">
+      <div class="col-12 card">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <h3 id="reto-title" style="margin:0">🎲 Reto del día</h3>
+          <button class="btn yellow" id="reto">Sugerir ejercicio</button>
+        </div>
+        <p id="reto-text" style="margin:.6rem 0 0; color: var(--ink-500)">Pulsa para recibir una propuesta guiada de 30–40s.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    © 2025 Musicala. Todos los derechos reservados.
+  </footer>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
