@@ -23,18 +23,16 @@ const AUTO_START_ON_CHANGE = true;
    Mapa de imágenes (exactos)
 ----------------------- */
 const IMG = {
-  hero:                "imagengeneral.jpg",
-  logo:                "logo.jpg",
-  dedos:               "Dedos estirados.jpg",
-  estiramientoDedos:   "estiramiento dedos.jpg",
-  hombrosArriba:       "Hombros hacia arriba.jpg",
-  palmaAbajo:          "Pabajo Mabajo.jpg",
-  palmaArriba:         "Pabajo Marriba.jpg",
-  pies:                "pies.jpg",
-  punosArriba:         "Puños hacia arriba 1.jpg",
-  sacudiendo:          "sacudiendo manos.png",
-  talonGluteo:         "talongluteo.png",
-  tronco:              "Tronco.png"
+  dedos:               "imagenes/dedos-estirados.webp",
+  estiramientoDedos:   "imagenes/estiramiento-dedos.webp",
+  hombrosArriba:       "imagenes/hombros.webp",
+  palmaAbajo:          "imagenes/palma-abajo.webp",
+  palmaArriba:         "imagenes/palma-arriba.webp",
+  pies:                "imagenes/pies.webp",
+  punosArriba:         "imagenes/punos.webp",
+  sacudiendo:          "imagenes/sacudir-manos.webp",
+  talonGluteo:         "imagenes/talon-gluteo.webp",
+  tronco:              "imagenes/tronco.webp"
 };
 
 /* -----------------------
@@ -210,7 +208,11 @@ function init() {
 
   // Botones de rutina
   $$('.js-pick-routine').forEach(btn => {
-    btn.addEventListener('click', () => setRoutine(btn.dataset.routine));
+    btn.addEventListener('click', () => {
+      setRoutine(btn.dataset.routine);
+      $('#routine').scrollIntoView();
+      startBtn.focus({ preventScroll: true });
+    });
   });
 
   // Timer
@@ -248,6 +250,10 @@ function setRoutine(key) {
   State.routine = key === 'all' ? [...EXERCISES] : [...ROUTINES[key]];
   State.idx = 0;
 
+  $$('.js-pick-routine').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.routine === key));
+  });
+
   localStorage.setItem('musicala-routine', key);
 
   // Render lista y activar modo clase (visible si hay elementos)
@@ -259,7 +265,8 @@ function setRoutine(key) {
   updateStepperButtons();
 
   // Reinicia timer a los segundos configurados (pero NO auto-arranca aquí)
-  setRemaining(State.secondsPerEx);
+  resetTimer();
+  updateRoutineDuration();
 }
 
 function renderRoutine(items) {
@@ -294,7 +301,7 @@ function updateProgress() {
   const total = State.routine.length || 0;
   const current = clamp(State.idx + 1, 0, Math.max(1, total));
   stepCount.textContent = `${Math.min(current, total)} / ${total}`;
-  const pct = total ? (State.idx / total) * 100 : 0;
+  const pct = total ? (current / total) * 100 : 0;
   progressEl.style.width = `${pct}%`;
 }
 
@@ -308,12 +315,17 @@ function updateStepperButtons() {
    Timer con anillo SVG
 ----------------------- */
 const RING_LEN = 339.292; // 2π * 54 (r)
+function updateRoutineDuration() {
+  const total = State.routine.length * State.secondsPerEx;
+  $('#routine-duration').textContent = `${State.routine.length} ejercicios · ${fmt(total)} de movimiento`;
+}
+
 function setSeconds(s) {
   State.secondsPerEx = clamp(Math.floor(s || 30), 5, 999);
   secEl.value = State.secondsPerEx;
   setRemaining(State.secondsPerEx);
   localStorage.setItem('musicala-seconds', State.secondsPerEx);
-  updateRing(1); // anillo lleno
+  updateRoutineDuration();
 }
 
 function setRemaining(s) {
@@ -338,6 +350,7 @@ function toggleTimer() {
 
 function startTimer() {
   if (State.running) return;
+  if (State.remaining === 0) setRemaining(State.secondsPerEx);
   State.running = true;
   startBtn.textContent = '⏸️ Pausa';
   startBtn.setAttribute('aria-pressed', 'true');
@@ -401,7 +414,7 @@ function jumpIndex(newIdx) {
   if (total === 0) return;
 
   const clamped = clamp(newIdx, 0, total - 1);
-  if (clamped === State.idx && !AUTO_START_ON_CHANGE) return;
+  if (clamped === State.idx) return;
 
   State.idx = clamped;
 
@@ -463,7 +476,9 @@ function renderGallery() {
   const gal = $('#gallery');
   gal.innerHTML = GALLERY.map(g => `
     <figure class="ph" role="listitem">
-      <img src="${g.src}" alt="${g.alt}" loading="lazy" onerror="this.style.display='none'">
+      <a href="${g.src}" target="_blank" rel="noopener" aria-label="Ampliar: ${g.alt} (abre otra pestaña)">
+        <img src="${g.src}" alt="" loading="lazy" decoding="async">
+      </a>
       <figcaption>${g.alt}</figcaption>
     </figure>
   `).join('');
@@ -493,7 +508,8 @@ function setupReto() {
 ----------------------- */
 function setupShortcuts() {
   document.addEventListener('keydown', (e) => {
-    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+    if (e.target.closest('input, textarea, select, button, a, audio, summary, [contenteditable]')) return;
 
     if (e.code === 'Space') {
       e.preventDefault();
@@ -519,6 +535,7 @@ function setupShortcuts() {
 let breathing = {
   running: false,
   anim: null,
+  timeoutId: null,
   stepIdx: 0,
   pattern: '4-6',
   steps: []
@@ -535,10 +552,6 @@ function setupBreathing() {
     breathing.running ? stopBreathing() : startBreathing();
   });
 
-  // Respetar reduce motion
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    orb.style.transition = 'none';
-  }
 }
 
 function updatePattern(value) {
@@ -586,6 +599,7 @@ function stopBreathing() {
   breathToggle.textContent = 'Empezar';
   breathToggle.setAttribute('aria-pressed', 'false');
   phrase.textContent = 'Inhala…';
+  clearTimeout(breathing.timeoutId);
   if (breathing.anim) breathing.anim.cancel();
   orb.style.transform = 'scale(0.9)';
 }
@@ -595,18 +609,21 @@ function loopBreathing() {
   const step = breathing.steps[breathing.stepIdx];
   phrase.textContent = step.label;
 
-  breathing.anim = orb.animate(
-    [
-      { transform: getComputedStyle(orb).transform || 'scale(0.9)' },
-      { transform: `scale(${step.scaleTo})` }
-    ],
-    { duration: step.ms, easing: step.ease, fill: 'forwards' }
-  );
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const currentTransform = getComputedStyle(orb).transform;
+  breathing.anim?.cancel();
 
-  breathing.anim.onfinish = () => {
+  if (!reduceMotion) {
+    breathing.anim = orb.animate(
+      [{ transform: currentTransform }, { transform: `scale(${step.scaleTo})` }],
+      { duration: step.ms, easing: step.ease, fill: 'forwards' }
+    );
+  }
+
+  breathing.timeoutId = setTimeout(() => {
     breathing.stepIdx = (breathing.stepIdx + 1) % breathing.steps.length;
     loopBreathing();
-  };
+  }, step.ms);
 }
 
 /* =========================================================
